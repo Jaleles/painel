@@ -1,11 +1,11 @@
 // Service worker do Painel Pessoal: abre sem internet e busca a versão nova quando há conexão.
 // Ao publicar uma versão nova do app, aumente o número abaixo.
-const VERSAO = 'painel-v4-2';
+const VERSAO = 'painel-v4-3';
 const ARQUIVOS = [
   './', './index.html', './styles.css', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   // módulos do app (o teste tests/publicacao.test.mjs avisa se faltar algum)
-  './js/ajustes.js', './js/app.js', './js/estado.js',
+  './js/ajustes.js', './js/app.js', './js/conflitos.js', './js/estado.js', './js/fatura.js',
   './js/gastos/cartao.js', './js/gastos/comum.js', './js/gastos/contas.js',
   './js/gastos/exclusao.js', './js/gastos/fixas.js', './js/gastos/historico.js',
   './js/gastos/parcelas.js', './js/gastos/teto.js', './js/graficos.js',

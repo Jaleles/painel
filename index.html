@@ -32,6 +32,8 @@
 
 <main>
 
+<div class="banner warn" id="conflitosBanner" style="margin-bottom:10px"></div>
+
 <!-- ═════════════════ CARTÃO ═════════════════ -->
 <section class="view" id="view-cartao">
   <div class="banner warn show hidden" id="setupBanner">
@@ -407,12 +409,16 @@
         <div class="field"><label for="histSearchText">Buscar descrição</label><input id="histSearchText" placeholder="Ex: mercado"></div>
         <div class="field"><label for="histCatFilter">Categoria</label><select id="histCatFilter"><option value="">Todas</option></select></div>
       </div>
-      <div class="field"><label for="histCicloFilter">Ciclo</label>
-        <select id="histCicloFilter">
-          <option value="">Cartão + Contas</option>
-          <option value="cartao">Só Cartão</option>
-          <option value="contas">Só Contas</option>
-        </select>
+      <div class="row-2">
+        <div class="field"><label for="histCicloFilter">Ciclo</label>
+          <select id="histCicloFilter">
+            <option value="">Cartão + Contas</option>
+            <option value="cartao">Só Cartão</option>
+            <option value="contas">Só Contas</option>
+          </select>
+        </div>
+        <div class="field"><label for="histCompFilter">Competência</label><input type="month" id="histCompFilter">
+          <span class="hint">Se escolher um mês, as datas acima são ignoradas.</span></div>
       </div>
       <button class="btn" id="btnFilterHistory">Filtrar</button>
     </div>
@@ -422,6 +428,11 @@
     <div class="hero-label">Total no período</div>
     <div class="hero-value" id="histTotalValue">R$ 0,00</div>
     <div class="hero-sub" id="histSummaryInfo">Selecione as datas.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Por categoria <span class="muted" id="histCatInfo"></span></div>
+    <div class="list" id="histCatReport"><div class="empty">Nada por aqui.</div></div>
   </div>
 
   <div class="card">
@@ -447,7 +458,11 @@
         <div class="field"><label for="cfgLimit">Teto do Cartão (R$)</label><input id="cfgLimit" inputmode="decimal" placeholder="3000"></div>
         <div class="field"><label for="cfgInitial">Gasto inicial / prévia (R$)</label><input id="cfgInitial" inputmode="decimal" placeholder="0"></div>
       </div>
+      <button class="btn" id="btnCloseInvoice">🔒 Fechei a fatura</button>
+      <span class="hint">Informe o último dia que entrou na fatura (e o valor, se já tiver). O próximo ciclo começa no dia seguinte e o app compara o anotado com o faturado.</span>
       <button class="btn ghost" id="btnNextCycle">⏩ Virar mês (+1 mês no ciclo)</button>
+      <div class="card-title" style="margin-top:6px">Faturas fechadas</div>
+      <div class="list" id="faturasList"></div>
     </div>
   </details>
 
@@ -557,6 +572,32 @@
 </nav>
 
 <!-- MODAIS -->
+<div class="modal-overlay" id="confModal">
+  <div class="modal">
+    <div class="modal-head"><h3>⚠️ Alterado nos dois lados</h3><button class="icon-btn" data-close="confModal">✕</button></div>
+    <p class="muted small">Estes lançamentos foram mudados na planilha depois da última sincronização e também no app. Nada foi sobrescrito: escolha qual versão vale.</p>
+    <div class="list" id="confList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="fecModal">
+  <div class="modal">
+    <div class="modal-head"><h3>🔒 Fechar fatura do Cartão</h3><button class="icon-btn" data-close="fecModal">✕</button></div>
+    <div class="form-grid">
+      <div class="field"><label for="fecDate">Último dia incluído na fatura *</label><input type="date" id="fecDate">
+        <span class="hint">Compras depois desse dia vão para o próximo ciclo.</span></div>
+      <div class="field"><label for="fecValue">Valor da fatura (R$) — opcional</label><input id="fecValue" inputmode="decimal" placeholder="Ex: 2387,28"></div>
+      <div class="field"><label for="fecNextEnd">Fim do próximo ciclo</label><input type="date" id="fecNextEnd">
+        <span class="hint">Previsão do banco para o próximo fechamento, se já souber.</span></div>
+      <div class="banner info show" id="fecPreview"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" data-close="fecModal">Cancelar</button>
+      <button class="btn" id="btnConfirmClose">Fechar e abrir novo ciclo</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="odoModal">
   <div class="modal">
     <div class="modal-head"><h3>⚠️ Confirmar hodômetro</h3><button class="icon-btn" data-close="odoModal">✕</button></div>

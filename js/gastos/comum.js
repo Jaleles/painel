@@ -74,16 +74,53 @@ function sortExpensesByDate(list) {
     .sort((a, b) => b.item.date.localeCompare(a.item.date) || a.idx - b.idx)
     .map(x => x.item);
 }
+/* Duplicata provável: mesmo valor (ao centavo) e
+   (a) mesma data e mesma descrição, ou
+   (b) datas a até 3 dias de distância (inclui o mesmo dia) E descrições com uma palavra em comum
+       ("Almoço" × "Della almoço?"; "Etanol dia 6" × "Combustível · Etanol 37,6 L").
+   Abaixo de R$ 10 só vale (a): compras pequenas e repetidas (padaria, café) são normais.
+   Parcelas do mesmo grupo e lançamentos de uma mesma fixa nunca contam entre si.
+   Mesmo valor com descrições sem relação NÃO é duplicata, nem no mesmo dia ("Tapioca" 24 × "Xis tchê" 24,
+   duas compras reais de 30/10/2026) nem em dias diferentes ("Caldo" 40 × "Almoço" 40). */
+const STOP_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'com', 'sem', 'para', 'por', 'em', 'no', 'na', 'e', 'a', 'o', 'parc', 'dia', 'compra', 'gasto']);
+const FUEL_WORDS = new Set(['combustivel', 'etanol', 'alcool', 'gasolina', 'diesel', 'abastecimento', 'posto']);
+const descWords = desc => new Set(
+  String(desc || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !STOP_WORDS.has(w) && !/^\d+$/.test(w))
+    .map(w => FUEL_WORDS.has(w) ? 'combustivel' : w));   // "Etanol dia 6" ≈ "Combustível"
+const dayDiff = (a, b) => Math.abs(Math.round((new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) / 86400000));
+function isDuplicatePair(a, b, wordsA = descWords(a.desc), wordsB = descWords(b.desc)) {
+  if (a.id === b.id) return false;
+  const pa = parcelaInfo(a), pb = parcelaInfo(b);
+  if (pa && pb && pa.group === pb.group) return false;
+  if (a.fixedId && a.fixedId === b.fixedId) return false;
+  if (a.date === b.date && String(a.desc || '').trim().toLowerCase() === String(b.desc || '').trim().toLowerCase()) return true;
+  if (Math.max(Number(a.value) || 0, Number(b.value) || 0) < 10) return false;   // padaria/café diário: valor baixo repete sem ser duplicata
+  if (dayDiff(a.date, b.date) > 3) return false;
+  for (const w of wordsA) if (wordsB.has(w)) return true;
+  return false;
+}
 function flagPossibleDuplicates(list) {
-  const seen = new Map();
+  const byValue = new Map();                     // só compara itens de mesmo valor
   list.forEach(it => {
-    const k = `${it.date}|${(Number(it.value) || 0).toFixed(2)}|${String(it.desc || '').trim().toLowerCase()}`;
-    if (!seen.has(k)) seen.set(k, []);
-    seen.get(k).push(it.id);
+    const k = (Number(it.value) || 0).toFixed(2);
+    if (!byValue.has(k)) byValue.set(k, []);
+    byValue.get(k).push({ it, words: descWords(it.desc) });
   });
   const dup = new Set();
-  seen.forEach(g => { if (g.length > 1) g.forEach(id => dup.add(id)); });
+  byValue.forEach(group => {
+    for (let i = 0; i < group.length; i++) {
+      for (let j = i + 1; j < group.length; j++) {
+        if (isDuplicatePair(group[i].it, group[j].it, group[i].words, group[j].words)) { dup.add(group[i].it.id); dup.add(group[j].it.id); }
+      }
+    }
+  });
   return dup;
+}
+// Lançamento parecido com outro já existente (usado no aviso ao salvar)
+function findDuplicateOf(exp, list) {
+  const words = descWords(exp.desc);
+  return list.find(o => Math.abs((Number(o.value) || 0) - (Number(exp.value) || 0)) < 0.005 && isDuplicatePair(exp, o, words)) || null;
 }
 
 /* ─── Linha de despesa (Cartão / Contas / Histórico) ─── */
@@ -132,4 +169,4 @@ function fillList(container, items, emptyText, rowOpts = {}) {
   sortExpensesByDate(items).forEach(it => container.append(createExpenseRow(it, { ...rowOpts, isDuplicate: dup.has(it.id) })));
 }
 
-export { activeFixasFor, addMonths, addMonthsDate, createExpenseRow, currentMonth, dateInComp, expenseCompetencia, fillList, flagPossibleDuplicates, isFixaActive, matchesCardInvoice, parcelaInfo, populateCategories, sortExpensesByDate, startEditByCiclo, sumValues };
+export { activeFixasFor, addMonths, addMonthsDate, createExpenseRow, currentMonth, dateInComp, expenseCompetencia, fillList, findDuplicateOf, flagPossibleDuplicates, isDuplicatePair, isFixaActive, matchesCardInvoice, parcelaInfo, populateCategories, sortExpensesByDate, startEditByCiclo, sumValues };

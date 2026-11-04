@@ -1,0 +1,8 @@
+# Dados pessoais: nunca versionar
+*.csv
+*.xlsx
+*.pdf
+Fatura/
+backup*
+*.backup
+node_modules/

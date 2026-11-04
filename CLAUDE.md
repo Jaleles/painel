@@ -19,6 +19,7 @@ planilha Google Sheets** via Apps Script (Web App). Dados também ficam no
   `estado.js` usa `store` já na carga do módulo — manter assim para evitar erro de ordem em importações circulares).
 - `js/estado.js` (state, normalização, localStorage, backups) · `js/sync.js` (fila, API, `pullAll`) · `js/graficos.js` · `js/modal.js`.
 - `js/gastos/`: `comum` (categorias, duplicatas, linha da lista), `cartao`, `parcelas`, `contas`, `exclusao`, `teto`, `historico`, `fixas`.
+- `js/fatura.js` (fechamento da fatura do Cartão) · `js/conflitos.js` (alteração nos dois lados, app × planilha).
 - `js/veiculo/`: `vinculo` (despesa ↔ abastecimento/manutenção), `calculos` (reserva a reserva), `abastecer`, `painel`, `historico`, `manutencao`, `tela`.
 - `js/app.js` (navegação, tema, eventos, `init`) · `js/ajustes.js` (ajustes, backups, importação do FuelTrack).
 - Regra de módulos: uma variável `let` só é reatribuída no próprio módulo; de fora, use funções
@@ -32,8 +33,11 @@ planilha Google Sheets** via Apps Script (Web App). Dados também ficam no
   `load({ today })` zera o estado e fixa a data. Cobrem utilidades, Cartão (ciclo por data, meta do dia), Contas
   (projeção, fixas, parcelas), Veículo (reserva a reserva, combustíveis separados) e sincronização (fila, reaplicação).
 - `tests/publicacao.test.mjs` falha se algum arquivo de `js/` ou o `styles.css` não estiver no `ARQUIVOS` do `sw.js`.
-- Teste de duplicatas documenta o comportamento atual (só data+valor+descrição idênticos); casos reais de 09/2026
-  ("Della almoço?", "Etanol dia 6") passaram sem aviso — melhoria planejada.
+- Duplicatas (`isDuplicatePair` em `gastos/comum.js`): mesmo valor ao centavo E (mesmo dia + mesma descrição, OU até 3 dias de
+  distância + palavra em comum; combustível/etanol/gasolina/posto contam como a mesma palavra). Abaixo de R$ 10 só vale
+  "mesmo dia + mesma descrição" (padaria/café diários). Parcelas do mesmo grupo e lançamentos da mesma fixa nunca contam entre si.
+  Validado contra a planilha real de 10/2026 (210 lançamentos do Cartão, 0 falsos alarmes): "Tapioca" 24 × "Xis tchê" 24
+  no mesmo dia são compras reais (a fatura confirma). O mesmo aviso aparece ao salvar um gasto do Cartão (`findDuplicateOf`).
 
 ## Navegação
 
@@ -115,6 +119,12 @@ Tema claro/escuro (segue o sistema até o usuário escolher). Última tela é le
 - **Fixas têm início e fim** (competência). "Encerrar" (📦) define o fim como a
   última competência lançada; dá para reativar. Fixas antigas recebem como
   início a 1ª competência em que foram lançadas.
+- **Fechamento da fatura** (Ajustes → Ciclo Cartão → "🔒 Fechei a fatura", `js/fatura.js`): o usuário informa o ÚLTIMO DIA que entrou na
+  fatura (ex.: Itaú de 10/2026 emitida em 01/11 só tinha compras até 30/10) e, opcional, o valor faturado. O ciclo novo começa no
+  DIA SEGUINTE (compras de 31/10 não ficam sem ciclo) e termina na data informada (padrão: +1 mês). O app guarda anotado × faturado
+  em `state.faturas` (**só no aparelho**, entra nos backups; não vai para a planilha — exigiria mudar o Apps Script). O botão
+  "Virar mês (+1 mês)" continua existindo, mas só serve quando o banco fechou exatamente no mesmo dia do mês anterior.
+  A fatura da Itaú só fica disponível depois do fechamento; por isso o valor é informado depois, no ato de fechar.
 - **Ciclo do cartão continua manual** (datas de início/fim): o banco tem fechado
   em datas diferentes a cada mês — decisão do usuário.
 
@@ -223,10 +233,25 @@ avulso não vira fixa (lançar com "(parc 3/4)" na descrição).
   Visa é o cartão do ciclo Cartão** (se for, conta em dobro no Teto Total → marcar como fatura principal/encerrar a fixa).
 - Abas sem uso pelo app: "Gastos" (só cabeçalho), "Backups" (v2), "Backup Despesas" (Tabela, backup do usuário).
 
+## Histórico: filtro e relatório
+
+- Filtro por **competência** (mês): quando escolhido, define o período e as datas são ignoradas. Ex.: competência 2026-10 inclui
+  a compra de 30/09 que entrou na fatura de outubro. Abaixo do total há o relatório **por categoria** (total, nº e % do filtro atual).
+
+## Conflitos app × planilha (`js/conflitos.js`)
+
+- A cada `pullAll`, se há `saveExpense`/`deleteExpense` na fila, o app lê a planilha ANTES de enviar e compara com `state.sigs`
+  (assinatura de cada lançamento na última sincronização). Se a planilha mudou o mesmo lançamento, a alteração do app NÃO é enviada:
+  vai para `state.conflitos`, a planilha vale, e um aviso no topo deixa escolher "Manter a da planilha" / "Usar a do app".
+  (Mudança de regra: antes valia sempre o do app e a edição da planilha era sobrescrita em silêncio.)
+- Limite: edição feita ONLINE é enviada na hora (~0,35 s) sem essa checagem. Só protege o que ficou na fila (offline/erro) até a
+  próxima sincronização. Só cobre lançamentos (Despesas), não Veículo/Fixas. Sem `sigs` (1ª sincronização) não detecta nada.
+
 ## Pendências / ideias (a analisar depois)
 
-- Relatório por categoria; filtro do Histórico por competência.
-- Conflito: se o mesmo registro for editado no app offline e na planilha, vale o do app ao sincronizar.
+- Faturas fechadas ficam só no aparelho (não vão para a planilha).
+- Abastecimento pago com **voucher Pluxee** (combustível da empresa, sem gasto): hoje usa "Lançar como despesa" desligado. O Teto → "Veículo no mês → Combustível"
+  soma o total do abastecimento mesmo assim, o que superestima o gasto do bolso. Falta um marcador "voucher" (exige coluna nova na planilha/Apps Script).
 - Múltiplos veículos; exportar PDF; capacidade do tanque na autonomia.
 
 ## Instalação

@@ -24,6 +24,11 @@ function makeDefaultState() {
     maintenances: [],    // { id, name, interval, lastOdo, warnKm, cost, history:[{ id, date, odo, cost, note, expenseCiclo }] }
     // Fila de envio para a planilha: [{ k, action, body }] — a planilha é a fonte da verdade
     outbox: [],
+    // Faturas do Cartão fechadas pelo app (só neste aparelho): { id, inicio, fim, anotado, faturado, diff, fechadoEm }
+    faturas: [],
+    // Conferência de conflitos com a planilha (ver conflitos.js): assinaturas da última sincronização e pendências
+    sigs: {},
+    conflitos: [],
     // Preferências
     fuelLinkDefault: true,
     fuelCiclo: 'cartao',
@@ -131,6 +136,9 @@ function loadLocal() {
   state.fixedItems = (state.fixedItems || []).map(normalizeFixa);
   Object.assign(state, normalizeVehicle(state));
   state.outbox = Array.isArray(state.outbox) ? state.outbox : [];
+  state.faturas = Array.isArray(state.faturas) ? state.faturas : [];
+  state.conflitos = Array.isArray(state.conflitos) ? state.conflitos : [];
+  state.sigs = state.sigs && typeof state.sigs === 'object' ? state.sigs : {};
   state.startDate = sanitizeDateStr(state.startDate) || base.startDate;
   state.endDate = sanitizeDateStr(state.endDate) || base.endDate;
 

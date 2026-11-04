@@ -7,6 +7,8 @@ import { resolveParcelDelete } from './gastos/exclusao.js';
 import { cancelEditFixed, ensureFixasInicio, onSubmitFixed, renderFixedManageList } from './gastos/fixas.js';
 import { renderHistory } from './gastos/historico.js';
 import { renderTeto } from './gastos/teto.js';
+import { bindFatura, renderFaturas } from './fatura.js';
+import { bindConflitos, renderConflitos } from './conflitos.js';
 import { closeModal } from './modal.js';
 import { finishSyncStatus, pullAll, pulling, queueVehicleFull, refreshSyncBadge, scheduleFlush } from './sync.js';
 import { $, LEGACY_FUEL_KEY, sanitizeDateStr, showToast, store, todayISO } from './util.js';
@@ -51,8 +53,9 @@ function renderView(view) {
     case 'teto': renderTeto(); break;
     case 'veiculo': renderVehicle(); if (ui.vehSub === 'painel') renderVehicleCharts(); break;
     case 'historico': renderHistory(); break;
-    case 'ajustes': fillConfigForm(); renderFixedManageList(); renderBackups(); renderLegacyInfo(); break;
+    case 'ajustes': fillConfigForm(); renderFaturas(); renderFixedManageList(); renderBackups(); renderLegacyInfo(); break;
   }
+  renderConflitos();
   refreshSyncBadge();
 }
 
@@ -124,7 +127,7 @@ function bindEvents() {
   // Histórico
   $('btnFilterHistory').addEventListener('click', renderHistory);
   ['histSearchText'].forEach(id => $(id).addEventListener('input', renderHistory));
-  ['histCatFilter', 'histCicloFilter', 'histStartDate', 'histEndDate'].forEach(id => $(id).addEventListener('change', renderHistory));
+  ['histCatFilter', 'histCicloFilter', 'histCompFilter', 'histStartDate', 'histEndDate'].forEach(id => $(id).addEventListener('change', renderHistory));
 
   // Veículo
   $('vehTabs').querySelectorAll('button').forEach(b => b.addEventListener('click', () => switchVehSub(b.dataset.sub)));
@@ -160,6 +163,8 @@ function bindEvents() {
   // Ajustes
   $('btnSaveConfig').addEventListener('click', saveConfig);
   $('btnNextCycle').addEventListener('click', nextCycle);
+  bindFatura();
+  bindConflitos();
   $('btnPullSheets').addEventListener('click', () => pullAll({ silent: false }));
   $('btnPushVehicle').addEventListener('click', () => {
     if (!confirm('Substituir o veículo da planilha pelo que está neste aparelho?')) return;

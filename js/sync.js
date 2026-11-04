@@ -1,5 +1,6 @@
 import { saveConfig } from './ajustes.js';
 import { afterDataChange, renderCurrentLists } from './app.js';
+import { buildSigs, quarantineConflicts } from './conflitos.js';
 import { conn, hasVehicleData, isConnected, normalizeExpense, normalizeFixa, normalizeFuel, normalizeHist, normalizeMaint, normalizeVehicle, persist, saveBackup, state, vehicleSnapshot } from './estado.js';
 import { deleteFixed, ensureFixasInicio } from './gastos/fixas.js';
 import { $, sanitizeDateStr, showToast } from './util.js';
@@ -142,6 +143,14 @@ async function pullAll({ silent = true } = {}) {
   if (pulling) return;
   pulling = true;
   try {
+    // Antes de enviar a fila, confere se a planilha mudou os mesmos lançamentos (ver conflitos.js)
+    if (state.outbox.some(o => o.action === 'saveExpense' || o.action === 'deleteExpense')) {
+      try {
+        const pre = await apiPost({ action: 'getAll' });
+        const n = quarantineConflicts((pre.expenses || []).map(normalizeExpense));
+        if (n) showToast(`⚠️ ${n} lançamento(s) mudaram na planilha e no app. Nada foi sobrescrito: revise o aviso no topo.`, { duration: 7000 });
+      } catch (_) { /* sem conexão: o envio abaixo trata o erro */ }
+    }
     await flush();                       // manda o que está pendente antes de buscar
     setSync('syncing', 'Buscando da planilha…');
     const data = await apiPost({ action: 'getAll' });
@@ -174,6 +183,7 @@ function applyServerData(data) {
   if (c.cardInvoiceName !== undefined) state.cardInvoiceName = String(c.cardInvoiceName || '');
 
   state.expenses = (data.expenses || []).map(normalizeExpense);
+  state.sigs = buildSigs(state.expenses);          // "como a planilha estava" para detectar conflitos na próxima vez
   state.fixedItems = (data.fixedItems || []).map(normalizeFixa);
   if (data.vehicle) {
     const sv = normalizeVehicle(data.vehicle);

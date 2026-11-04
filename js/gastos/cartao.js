@@ -1,6 +1,6 @@
 import { commit, switchView } from '../app.js';
 import { state, ui } from '../estado.js';
-import { expenseCompetencia, fillList } from './comum.js';
+import { expenseCompetencia, fillList, findDuplicateOf } from './comum.js';
 import { addParcelas, readParcelamento, resetParcelamento } from './parcelas.js';
 import { drawChart } from '../graficos.js';
 import { syncExpense } from '../sync.js';
@@ -187,9 +187,11 @@ function onSubmitExpense(ev) {
       resetParcelamento('exp');
     } else {
       const exp = { id: String(Date.now()), date, desc, cat, value: round2(value), ciclo: 'cartao', competencia, fixedId: null, origem: '' };
+      const parecida = findDuplicateOf(exp, state.expenses.filter(e => e.ciclo === 'cartao'));
       state.expenses.push(exp);
       commit();
       syncExpense('addExpense', exp);
+      if (parecida) showToast(`🔁 Parece repetido: "${parecida.desc}" em ${fmtDM(parecida.date)} com o mesmo valor.`, { duration: 6000 });
     }
     vibrate(25);
     $('expDesc').value = ''; $('expVal').value = '';

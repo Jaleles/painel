@@ -46,16 +46,49 @@ test('teto estourado mostra o quanto passou', () => {
   assert.match(app.text('progressStatusText'), /Teto estourado em R\$ 200,00/);
 });
 
-test('duplicata hoje só é sinalizada com data, valor e descrição idênticos', () => {
+test('duplicata: mesmo valor no mesmo dia é sinalizado se a descrição se parece', () => {
   const app = load();
   const dup = app.fn('flagPossibleDuplicates');
   const igual = dup([exp(1, '2026-09-11', 24.29, { desc: 'Almoço' }), exp(2, '2026-09-11', 24.29, { desc: ' almoço ' })]);
   assert.deepEqual([...igual].sort(), ['1', '2']);
-  // Casos reais de 09/2026 que passaram despercebidos (comportamento atual, a melhorar):
+  // caso real de 09/2026 que antes passava sem aviso
   const descDiferente = dup([exp(1, '2026-09-11', 24.29, { desc: 'Almoço' }), exp(2, '2026-09-11', 24.29, { desc: 'Della almoço?' })]);
-  assert.equal(descDiferente.size, 0);
-  const dataDiferente = dup([exp(1, '2026-09-04', 100, { desc: 'Etanol dia 6' }), exp(2, '2026-09-06', 100, { desc: 'Combustível' })]);
-  assert.equal(dataDiferente.size, 0);
+  assert.deepEqual([...descDiferente].sort(), ['1', '2']);
+  // caso real de 30/10/2026: duas compras de R$ 24,00 no mesmo dia, em lugares diferentes (a fatura confirma)
+  assert.equal(dup([exp(1, '2026-10-30', 24, { desc: 'Tapioca corali' }), exp(2, '2026-10-30', 24, { desc: 'Xis tchê' })]).size, 0);
+});
+
+test('duplicata: até 3 dias de distância só com palavra em comum na descrição', () => {
+  const app = load();
+  const dup = app.fn('flagPossibleDuplicates');
+  // casos reais de 09/2026: lançado à mão e depois pelo abastecimento (palavras de combustível equivalem)
+  assert.deepEqual([...dup([exp(1, '2026-09-04', 100, { desc: 'Etanol dia 6' }), exp(2, '2026-09-06', 100, { desc: 'Combustível' })])].sort(), ['1', '2']);
+  assert.deepEqual([...dup([exp(1, '2026-09-04', 100, { desc: 'Etanol dia 6' }), exp(2, '2026-09-06', 100, { desc: 'Combustível · Etanol 37,6 L' })])].sort(), ['1', '2']);
+  // caso real de 10/2026: mesmo valor, dias diferentes, coisas diferentes → NÃO é duplicata
+  assert.equal(dup([exp(1, '2026-10-09', 40, { desc: 'Caldo' }), exp(2, '2026-10-11', 40, { desc: 'Almoço' })]).size, 0);
+  // palavra em comum, mas longe demais no tempo
+  assert.equal(dup([exp(1, '2026-10-12', 41.9, { desc: 'Pizza' }), exp(2, '2026-10-25', 41.9, { desc: 'Pizza da vitória 13' })]).size, 0);
+  // caso real de 08/2026: padaria a R$ 5 em dias seguidos é rotina; só idêntico no mesmo dia conta
+  assert.equal(dup([exp(1, '2026-08-10', 5, { desc: 'Panificadora Samambaia' }), exp(2, '2026-08-12', 5, { desc: 'Panificadora Samambaia' })]).size, 0);
+  assert.equal(dup([exp(1, '2026-08-10', 5, { desc: 'Panificadora Samambaia' }), exp(2, '2026-08-10', 5, { desc: 'Panificadora Samambaia' })]).size, 2);
+  // valores diferentes nunca
+  assert.equal(dup([exp(1, '2026-09-11', 24.29, { desc: 'Almoço' }), exp(2, '2026-09-11', 24.3, { desc: 'Almoço' })]).size, 0);
+});
+
+test('duplicata: parcelas do mesmo grupo e lançamentos da mesma fixa não contam entre si', () => {
+  const app = load();
+  const dup = app.fn('flagPossibleDuplicates');
+  const p = (id, n) => exp(id, '2026-10-13', 171.6, { desc: 'Conserto · Troca pneus (parc ' + n + '/5)', origem: `parcela:g1:${n}/5` });
+  assert.equal(dup([p(1, 1), p(2, 2)]).size, 0);
+  const f = id => exp(id, '2026-10-10', 100, { desc: 'Luz', ciclo: 'contas', fixedId: 'f1' });
+  assert.equal(dup([f(1), f(2)]).size, 0);
+});
+
+test('findDuplicateOf avisa ao salvar um lançamento parecido', () => {
+  const app = load();
+  const achou = app.fn('findDuplicateOf')(exp(9, '2026-10-15', 15.62, { desc: 'Outback bday' }), [exp(1, '2026-10-15', 15.62, { desc: 'Outback' }), exp(2, '2026-10-15', 20, { desc: 'Outro' })]);
+  assert.equal(achou.id, '1');
+  assert.equal(app.fn('findDuplicateOf')(exp(9, '2026-10-16', 99, { desc: 'Nada' }), [exp(1, '2026-10-15', 15.62)]), null);
 });
 
 test('lista ordena por data decrescente, mantendo a ordem de digitação no mesmo dia', () => {
