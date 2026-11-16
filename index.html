@@ -234,17 +234,23 @@
       <div class="form-grid">
         <div class="field"><label for="fDate">Data *</label><input type="date" id="fDate"></div>
         <div class="field">
+          <label for="fPartial">Hodômetro parcial — km desde o último abastecimento *</label>
+          <input id="fPartial" inputmode="numeric" placeholder="ex: 432">
+          <div class="preview" id="prevConsumption"></div>
+        </div>
+        <div class="section-label">Valores do cupom — se faltar um, ele é calculado só como referência</div>
+        <div class="row-2">
+          <div class="field"><label for="fPPL">R$ / litro</label><input id="fPPL" inputmode="decimal" placeholder="5,89"><div class="preview" id="pvPPL"></div></div>
+          <div class="field"><label for="fTot">Valor total (R$)</label><input id="fTot" inputmode="decimal" placeholder="238,55"><div class="preview" id="pvTot"></div></div>
+        </div>
+        <div class="field"><label for="fLit">Litros</label><input id="fLit" inputmode="decimal" placeholder="40,5"><div class="preview" id="pvLit"></div></div>
+        <div class="field">
           <span class="label">Combustível *</span>
           <div class="pills" id="fuelPills">
             <button type="button" class="pill on" data-fuel="gas" style="--pill-c:#f59e0b">⛽ Gasolina</button>
             <button type="button" class="pill" data-fuel="eth" style="--pill-c:#22c55e">🌿 Etanol</button>
             <button type="button" class="pill" data-fuel="die" style="--pill-c:#38bdf8">🔵 Diesel</button>
           </div>
-        </div>
-        <div class="field">
-          <label for="fPartial">Hodômetro parcial — km desde o último abastecimento *</label>
-          <input id="fPartial" inputmode="numeric" placeholder="ex: 432">
-          <div class="preview" id="prevConsumption"></div>
         </div>
         <div class="field">
           <span class="label">Como rodou desde o último abastecimento?</span>
@@ -254,12 +260,6 @@
             <button type="button" class="pill on" data-trajeto="misto" style="--pill-c:var(--c-veiculo)">🔀 Misto</button>
           </div>
         </div>
-        <div class="section-label">Valores do cupom — se faltar um, ele é calculado só como referência</div>
-        <div class="row-2">
-          <div class="field"><label for="fPPL">R$ / litro</label><input id="fPPL" inputmode="decimal" placeholder="5,89"><div class="preview" id="pvPPL"></div></div>
-          <div class="field"><label for="fLit">Litros</label><input id="fLit" inputmode="decimal" placeholder="40,5"><div class="preview" id="pvLit"></div></div>
-        </div>
-        <div class="field"><label for="fTot">Valor total (R$)</label><input id="fTot" inputmode="decimal" placeholder="238,55"><div class="preview" id="pvTot"></div></div>
         <div class="field"><label for="fNote">Observação</label><input id="fNote" placeholder="ex: Posto XYZ, tanque cheio" maxlength="120"></div>
 
         <div class="toggle-row">
@@ -281,27 +281,15 @@
 
   <!-- Painel -->
   <div class="sub hidden" data-sub="painel">
-    <div class="hero">
-      <div class="hero-label">Hodômetro total</div>
-      <div class="odo-big" id="odoDisplay" style="margin:6px 0">0 <small>km</small></div>
-      <div class="hero-sub">Último parcial: <strong id="odoPartial">—</strong></div>
-      <div class="hero-chips" id="vehChips"></div>
-    </div>
-
     <div class="card">
       <div class="card-title">🛣️ Autonomia até a reserva</div>
-      <div id="autonomyBody" class="muted small">Registre ao menos dois abastecimentos para estimar a autonomia.</div>
-      <div id="autonomyInput" class="hidden" style="margin-top:12px">
+      <div id="autonomyInput" class="hidden" style="margin-bottom:12px">
         <div class="field">
           <label for="currentTrip">Parcial atual no painel do carro (km) — opcional</label>
           <input id="currentTrip" inputmode="numeric" placeholder="ex: 180">
         </div>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">⛽ Consumo por combustível e trajeto <span class="muted">km/L</span></div>
-      <div id="consumoBody" style="overflow-x:auto"></div>
+      <div id="autonomyBody" class="muted small">Registre ao menos dois abastecimentos para estimar a autonomia.</div>
     </div>
 
     <div class="card">
@@ -311,6 +299,18 @@
         <div class="field"><label for="flexGas">Gasolina (R$/L)</label><input id="flexGas" inputmode="decimal" placeholder="5,89"></div>
       </div>
       <div id="flexBody"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">⛽ Consumo por combustível e trajeto <span class="muted">km/L</span></div>
+      <div id="consumoBody" style="overflow-x:auto"></div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-label">Hodômetro total</div>
+      <div class="odo-big" id="odoDisplay" style="margin:6px 0">0 <small>km</small></div>
+      <div class="hero-sub">Último parcial: <strong id="odoPartial">—</strong></div>
+      <div class="hero-chips" id="vehChips"></div>
     </div>
 
     <div class="stats">
@@ -564,9 +564,9 @@
 <nav class="bottom-nav">
   <div class="inner">
     <button class="nav-btn" data-view="cartao" style="--nav-c: var(--c-cartao)"><span class="ico">💳</span>Cartão</button>
+    <button class="nav-btn" data-view="veiculo" style="--nav-c: var(--c-veiculo)"><span class="ico">🚗</span>Veículo</button>
     <button class="nav-btn" data-view="contas" style="--nav-c: var(--c-contas)"><span class="ico">🧾</span>Contas</button>
     <button class="nav-btn" data-view="teto" style="--nav-c: var(--c-teto)"><span class="ico">🎯</span>Teto</button>
-    <button class="nav-btn" data-view="veiculo" style="--nav-c: var(--c-veiculo)"><span class="ico">🚗</span>Veículo</button>
     <button class="nav-btn" data-view="historico" style="--nav-c: var(--c-hist)"><span class="ico">📜</span>Histórico</button>
   </div>
 </nav>
