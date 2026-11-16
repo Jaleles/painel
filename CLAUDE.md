@@ -209,6 +209,9 @@ UI (tema, tela, parcial atual, último trajeto) em `painel_pessoal_ui`.
   antigo e o botão de conserto não fazia nada. Após publicar, a 1ª abertura no celular ainda usa o SW antigo; da 2ª em diante ok.
 - Ao publicar versão nova, aumentar `VERSAO` no `sw.js` (o app mostra "Nova versão disponível → Atualizar")
   e, se criar arquivo novo em `js/`, incluí-lo em `ARQUIVOS` (o teste de publicação avisa).
+- **Versões no git:** cada mudança grande (funcionalidade nova ou mudança de tela) vira um commit próprio, uma tag anotada
+  `vX.Y` igual ao `VERSAO` do `sw.js` (`painel-v4-4` → `v4.4`) e uma entrada no histórico. Antes de uma mudança arriscada,
+  marcar o estado estável (`vX.Y-antes-<assunto>`). Voltar a uma versão: `git checkout vX.Y`. Listar: `git tag -n1`.
 - Passo a passo completo em `GUIA_PUBLICACAO.md`.
 
 ## Correções de bugs herdados

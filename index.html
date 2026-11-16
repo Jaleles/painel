@@ -47,30 +47,6 @@
   </div>
 
   <div class="card">
-    <div class="stats">
-      <div class="stat"><div class="stat-label">Teto do ciclo</div><div class="stat-val" id="limitDisplay">R$ 0,00</div></div>
-      <div class="stat"><div class="stat-label">Total gasto</div><div class="stat-val" id="spentDisplay">R$ 0,00</div></div>
-      <div class="stat"><div class="stat-label">Saldo restante</div><div class="stat-val" id="remainingDisplay">R$ 0,00</div></div>
-      <div class="stat"><div class="stat-label">Consumo do teto</div><div class="stat-val" id="percentDisplay">0%</div></div>
-    </div>
-    <div class="progress">
-      <div class="progress-labels"><span>0%</span><span id="progressStatusText">Dentro do planejado</span><span>100%</span></div>
-      <div class="bar"><i id="progressBar"></i></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-title">📈 Ritmo do ciclo <span class="muted" id="cartaoChartInfo"></span></div>
-    <div class="segmented" id="cartaoChartMode" style="margin-bottom:12px">
-      <button type="button" data-mode="diario" class="active">Diário</button>
-      <button type="button" data-mode="acumulado">Acumulado</button>
-    </div>
-    <div class="chart" id="chartCartao"></div>
-    <div class="chart-legend" id="cartaoChartLegend"></div>
-    <div class="hint" id="cartaoChartNote" style="margin-top:6px"></div>
-  </div>
-
-  <div class="card">
     <div class="card-title" id="formTitle">➕ Adicionar despesa</div>
     <div class="edit-hint" id="editHint">✏️ Editando lançamento existente</div>
     <form id="expenseForm" class="form-grid" autocomplete="off">
@@ -107,6 +83,30 @@
       <button type="submit" class="btn" id="btnSubmitExpense">Registrar gasto</button>
       <button type="button" class="btn ghost hidden" id="btnCancelEdit">Cancelar edição</button>
     </form>
+  </div>
+
+  <div class="card">
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Teto do ciclo</div><div class="stat-val" id="limitDisplay">R$ 0,00</div></div>
+      <div class="stat"><div class="stat-label">Total gasto</div><div class="stat-val" id="spentDisplay">R$ 0,00</div></div>
+      <div class="stat"><div class="stat-label">Saldo restante</div><div class="stat-val" id="remainingDisplay">R$ 0,00</div></div>
+      <div class="stat"><div class="stat-label">Consumo do teto</div><div class="stat-val" id="percentDisplay">0%</div></div>
+    </div>
+    <div class="progress">
+      <div class="progress-labels"><span>0%</span><span id="progressStatusText">Dentro do planejado</span><span>100%</span></div>
+      <div class="bar"><i id="progressBar"></i></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📈 Ritmo do ciclo <span class="muted" id="cartaoChartInfo"></span></div>
+    <div class="segmented" id="cartaoChartMode" style="margin-bottom:12px">
+      <button type="button" data-mode="diario" class="active">Diário</button>
+      <button type="button" data-mode="acumulado">Acumulado</button>
+    </div>
+    <div class="chart" id="chartCartao"></div>
+    <div class="chart-legend" id="cartaoChartLegend"></div>
+    <div class="hint" id="cartaoChartNote" style="margin-top:6px"></div>
   </div>
 
   <div class="card">
