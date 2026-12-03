@@ -317,6 +317,25 @@ details.card[open] > summary::after { transform: rotate(90deg); }
 details.card > .form-grid { margin-top: 14px; }
 .section-label { font-size: .7rem; font-weight: 750; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-top: 4px; }
 
+details.card > summary .sum { display: block; font-weight: 500; font-size: .72rem; color: var(--muted); margin-top: 2px; }
+details.card[open] > summary .sum:empty, details.card > summary .sum:empty { display: none; }
+details.sub { margin-top: 2px; }
+details.sub > summary { cursor: pointer; font-size: .8rem; font-weight: 650; color: var(--muted); padding: 4px 0; }
+details.sub > .list { margin-top: 8px; }
+.adv-links { display: flex; gap: 14px; flex-wrap: wrap; }
+.link-btn { background: none; border: none; padding: 4px 0; font: inherit; font-size: .8rem; font-weight: 650; color: var(--accent); cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+.field input.changed, .field select.changed { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.save-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); width: 100%; max-width: 560px; z-index: 59;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+  background: var(--surface); border-top: 1px solid var(--accent);
+}
+.save-bar .t { flex: 1; font-size: .82rem; font-weight: 600; }
+.save-bar .btn { width: auto; }
+#view-ajustes.has-bar { padding-bottom: 64px; }
+
 /* BOTTOM NAV */
 .bottom-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;

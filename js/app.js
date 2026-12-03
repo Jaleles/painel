@@ -1,4 +1,4 @@
-import { applyImportedVehicle, disconnect, exportJson, fillConfigForm, importJsonFile, importLegacyUrl, nextCycle, renderBackups, renderConnState, renderLegacyInfo, saveConfig, saveConnection } from './ajustes.js';
+import { applyImportedVehicle, disconnect, exportJson, fillConfigForm, importJsonFile, importLegacyUrl, isConfigDirty, bindConfigDirty, renderBackups, renderConnState, renderLegacyInfo, saveConfig, saveConnection } from './ajustes.js';
 import { isConnected, loadLocal, persist, saveUI, state, ui } from './estado.js';
 import { cancelEdit, editingId, onSubmitExpense, renderCartao, renderCartaoChart } from './gastos/cartao.js';
 import { currentMonth, populateCategories } from './gastos/comum.js';
@@ -53,7 +53,7 @@ function renderView(view) {
     case 'teto': renderTeto(); break;
     case 'veiculo': renderVehicle(); if (ui.vehSub === 'painel') renderVehicleCharts(); break;
     case 'historico': renderHistory(); break;
-    case 'ajustes': fillConfigForm(); renderFaturas(); renderFixedManageList(); renderBackups(); renderLegacyInfo(); break;
+    case 'ajustes': if (!isConfigDirty()) fillConfigForm(); renderFaturas(); renderFixedManageList(); renderBackups(); renderLegacyInfo(); break;
   }
   renderConflitos();
   refreshSyncBadge();
@@ -162,7 +162,7 @@ function bindEvents() {
 
   // Ajustes
   $('btnSaveConfig').addEventListener('click', saveConfig);
-  $('btnNextCycle').addEventListener('click', nextCycle);
+  bindConfigDirty();
   bindFatura();
   bindConflitos();
   $('btnPullSheets').addEventListener('click', () => pullAll({ silent: false }));

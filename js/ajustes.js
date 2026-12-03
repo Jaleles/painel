@@ -2,7 +2,7 @@ import { afterDataChange, commit } from './app.js';
 import { conn, hasVehicleData, isConnected, makeDefaultState, normalizeExpense, normalizeFixa, normalizeVehicle, persist, saveBackup, saveConn, setState, state, vehicleSnapshot } from './estado.js';
 import { resetBillsCompetencia } from './gastos/contas.js';
 import { apiPost, clearSyncError, enqueue, enqueueRaw, finishSyncStatus, pullAll, queueVehicleFull, scheduleFlush, testConnection } from './sync.js';
-import { $, APP_VERSION, BACKUP_KEY, LEGACY_FUEL_KEY, LEGACY_FUEL_URL_KEY, el, fmtDateBR, fmtN, parseMoneyInput, sanitizeDateStr, showToast, store, toISODate, toInputNum, todayISO } from './util.js';
+import { $, APP_VERSION, BACKUP_KEY, LEGACY_FUEL_KEY, LEGACY_FUEL_URL_KEY, el, fmtDateBR, fmtN, formatBRL, parseMoneyInput, sanitizeDateStr, showToast, store, toISODate, toInputNum, todayISO } from './util.js';
 import { resetFuelForm } from './veiculo/abastecer.js';
 
 /* ─── Ajustes ─── */
@@ -17,6 +17,35 @@ function fillConfigForm() {
   $('cfgChave').value = conn.chave || '';
   $('cfgFuelLinkDefault').checked = !!state.fuelLinkDefault;
   $('cfgFuelCiclo').value = state.fuelCiclo || 'cartao';
+  setDirty(false);
+  renderResumos();
+}
+
+/* Barra "Alterações não salvas": aparece ao editar qualquer campo das configurações e some ao salvar/descartar */
+const CFG_FIELDS = ['cfgStartDate', 'cfgEndDate', 'cfgLimit', 'cfgInitial', 'cfgTotalLimit', 'cfgCardInvoice', 'cfgFuelLinkDefault', 'cfgFuelCiclo'];
+let dirty = false;
+const isConfigDirty = () => dirty;
+function setDirty(on) {
+  dirty = on;
+  $('saveBar').classList.toggle('hidden', !on);
+  $('view-ajustes').classList.toggle('has-bar', on);
+  if (!on) CFG_FIELDS.forEach(id => $(id).classList.remove('changed'));
+}
+function renderResumos() {
+  const limit = Number(state.monthlyLimit || 0);
+  $('sumCiclo').textContent = `${fmtDateBR(state.startDate)} a ${fmtDateBR(state.endDate)}` + (limit ? ` · teto ${formatBRL(limit)}` : '');
+}
+function bindConfigDirty() {
+  CFG_FIELDS.forEach(id => {
+    const f = $(id);
+    const marcar = () => { f.classList.add('changed'); setDirty(true); };
+    f.addEventListener('input', marcar);
+    f.addEventListener('change', marcar);
+  });
+  $('btnDiscardConfig').addEventListener('click', fillConfigForm);
+  // Abrir um cartão fecha os outros (a tela não cresce demais no celular)
+  const cards = [...document.querySelectorAll('#view-ajustes details.card')];
+  cards.forEach(d => d.addEventListener('toggle', () => { if (d.open) cards.forEach(o => { if (o !== d) o.open = false; }); }));
 }
 
 function configPayload() {
@@ -59,6 +88,7 @@ function renderConnState() {
   $('connStatus').className = 'banner ' + (ok ? 'info' : 'warn') + ' show';
   $('connStatus').textContent = ok ? '🔒 Conectado. URL e chave ficam guardadas só neste aparelho.' : 'Não conectado. Cole a URL do Apps Script e a chave gerada na planilha.';
   $('setupBanner').classList.toggle('hidden', ok);
+  $('sumSheets').textContent = ok ? 'conectado' : 'não conectado';
 }
 
 function saveConfig() {
@@ -75,23 +105,9 @@ function saveConfig() {
   persist();
   resetFuelForm();
   pushConfig();
+  setDirty(false);
+  renderResumos();
   showToast('Ajustes salvos.');
-}
-
-function nextCycle() {
-  if (!confirm('Avançar o ciclo do Cartão em 1 mês? O gasto inicial volta a zero.')) return;
-  const addMonth = iso => {
-    const [y, m, d] = iso.split('-').map(Number);
-    const last = new Date(y, m + 1, 0).getDate(); // último dia do mês seguinte
-    return toISODate(new Date(y, m, Math.min(d, last)));
-  };
-  state.startDate = addMonth(state.startDate);
-  state.endDate = addMonth(state.endDate);
-  state.initialSpent = 0;
-  persist();
-  fillConfigForm();
-  pushConfig();
-  showToast(`Novo ciclo: ${fmtDateBR(state.startDate)} a ${fmtDateBR(state.endDate)}`);
 }
 
 /* ─── Backups ─── */
@@ -194,4 +210,4 @@ async function importLegacyUrl() {
   }
 }
 
-export { URL_RE, applyImportedVehicle, configPayload, disconnect, exportJson, fillConfigForm, importJsonFile, importLegacyUrl, nextCycle, pushConfig, renderBackups, renderConnState, renderLegacyInfo, replaceStateAndPush, restoreBackup, saveConfig, saveConnection };
+export { URL_RE, applyImportedVehicle, configPayload, disconnect, exportJson, fillConfigForm, importJsonFile, importLegacyUrl, bindConfigDirty, isConfigDirty, pushConfig, renderBackups, renderConnState, renderLegacyInfo, replaceStateAndPush, restoreBackup, saveConfig, saveConnection };
