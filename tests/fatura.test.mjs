@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load } from './harness.mjs';
+import { load, plain } from './harness.mjs';
 
 const exp = (id, date, value, extra = {}) => ({ id: String(id), date, desc: 'x' + id, cat: 'Alimentação', value, ciclo: 'cartao', competencia: date.slice(0, 7), fixedId: null, origem: '', ...extra });
 
@@ -38,6 +38,35 @@ test('fatura: diferença entre anotado e faturado, e valor opcional', () => {
   const r = app.fn('resumoFechamento')('2026-10-31', 2387.28);
   assert.equal(r.diff, 97.35);                        // anotou 97,35 a mais (compras de 31/10)
   assert.equal(app.fn('resumoFechamento')('2026-10-30', NaN).diff, null);
+});
+
+test('parcelas do Cartão: 2+ ficam no 1º dia de cada ciclo; Contas mantém a data', () => {
+  const app = load({ today: '2026-11-23T12:00:00' });
+  app.setState({ startDate: '2026-10-31', endDate: '2026-11-30' });
+  app.fn('addParcelas')({ desc: 'TV', cat: 'Outros', date: '2026-11-23', competencia: '2026-11', value: 300, ciclo: 'cartao', fixedId: null, total: 3, valueIsTotal: true });
+  app.fn('addParcelas')({ desc: 'Luz', cat: 'Outros', date: '2026-11-23', competencia: '2026-11', value: 100, ciclo: 'contas', fixedId: null, total: 2, valueIsTotal: false });
+  const por = d => plain(app.state.expenses).filter(e => e.desc.startsWith(d)).map(e => e.date);
+  assert.deepEqual(por('TV'), ['2026-11-23', '2026-12-01', '2026-12-31']);   // ciclos projetados: 30/11 + 1 mês = 30/12 → começa em 31/12
+  assert.deepEqual(por('Luz'), ['2026-11-23', '2026-12-23']);
+});
+
+test('fatura: ao fechar, a parcela do novo ciclo passa a valer desde o 1º dia dele (fechamento real)', () => {
+  const app = load({ today: '2026-11-23T12:00:00' });
+  app.setState({ startDate: '2026-10-31', endDate: '2026-11-30' });
+  app.fn('addParcelas')({ desc: 'TV', cat: 'Outros', date: '2026-11-23', competencia: '2026-11', value: 300, ciclo: 'cartao', fixedId: null, total: 3, valueIsTotal: true });
+  const r = app.fn('fecharFatura')({ fim: '2026-12-02', proximoFim: '2027-01-02' });   // o banco fechou em 02/12
+  assert.equal(r.parcelas.length, 2);
+  assert.deepEqual(plain(app.state.expenses).map(e => e.date), ['2026-11-23', '2026-12-03', '2027-01-03']);
+  assert.equal(app.fn('alinharParcelasCartao')().length, 0);   // repetir não muda mais nada
+});
+
+test('parcelas já lançadas no formato antigo (dia da compra) são realinhadas', () => {
+  const app = load({ today: '2026-11-23T12:00:00' });
+  const p = (n, date) => ({ ...exp(n, date, 100), desc: `TV (parc ${n}/3)`, origem: `parcela:g1:${n}/3`, competencia: date.slice(0, 7) });
+  app.setState({ startDate: '2026-11-01', endDate: '2026-11-30', expenses: [p(1, '2026-10-23'), p(2, '2026-11-23'), p(3, '2026-12-23')] });
+  const mudou = app.fn('alinharParcelasCartao')();
+  assert.equal(mudou.length, 2);
+  assert.deepEqual(plain(app.state.expenses).map(e => e.date), ['2026-10-23', '2026-11-01', '2026-12-01']);
 });
 
 test('fatura: recusa datas inválidas e não altera nada', () => {

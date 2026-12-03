@@ -108,8 +108,12 @@ Tema claro/escuro (segue o sistema até o usuário escolher). Última tela é le
   B6/B7 continuam na planilha só por compatibilidade.)
 - **Projeção** = fixas (lançadas, ou estimadas pelo último valor pago) +
   avulsos/parcelas já lançados na competência. O Teto usa o mês corrente.
+- **Parcelas no Cartão** (`js/gastos/parcelas.js`): a parcela 1 fica na data da compra; as 2+ ficam no **1º dia do ciclo** em que
+  caem (ciclos futuros projetados = fim atual + N meses). "Fechei a fatura" e o botão "🧩 Alinhar parcelas" (Ajustes) recalculam
+  com as datas reais (`alinharParcelasCartao`, posição vinda da parcela 1 do grupo). Editar a data de uma parcela à mão é
+  sobrescrito no próximo alinhamento. Contas mantém data + N meses. Sem mudança no Apps Script.
 - **Parcelamento** (Contas e Cartão): lança todas as parcelas de uma vez, uma
-  por mês (data e competência avançam), descrição "X (parc 2/4)",
+  por mês (competência avança; data conforme a regra acima), descrição "X (parc 2/4)",
   `origem = "parcela:<grupo>:<n>/<total>"`. Valor pode ser da parcela ou total
   (a última parcela absorve os centavos). Excluir oferece "só esta" ou "esta e
   as seguintes". Não se aplica a lançamentos de fixa.

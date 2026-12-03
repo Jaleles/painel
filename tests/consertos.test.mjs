@@ -31,7 +31,7 @@ test('conserto parcelado: lança as parcelas no Cartão e não cria despesa vinc
   await tick();
   const exp = plain(app.state.expenses);
   assert.deepEqual(exp.map(e => e.value), [190.33, 190.33, 190.34]);
-  assert.deepEqual(exp.map(e => e.date), ['2026-10-01', '2026-11-01', '2026-12-01']);
+  assert.deepEqual(exp.map(e => e.date), ['2026-10-01', '2026-10-31', '2026-12-01']);   // parcelas 2+ no 1º dia dos ciclos projetados (ciclo atual: 01/09 a 30/09)
   assert.deepEqual(exp.map(e => e.desc), [1, 2, 3].map(n => `Conserto · Escapamento (parc ${n}/3)`));
   assert.ok(exp.every(e => e.cat === 'Transporte' && e.ciclo === 'cartao'));
   assert.equal(exp.some(e => e.id === 'mn_' + h.id), false);

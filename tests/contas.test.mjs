@@ -45,7 +45,8 @@ test('parcelamento pelo valor total: a última parcela absorve os centavos', asy
   app.fn('addParcelas')({ desc: 'Bateria', cat: 'Outros', date: '2026-08-31', competencia: '2026-08', value: 400, ciclo: 'cartao', fixedId: null, total: 3, valueIsTotal: true });
   const ps = plain(app.state.expenses);
   assert.deepEqual(ps.map(e => e.value), [133.33, 133.33, 133.34]);
-  assert.deepEqual(ps.map(e => e.date), ['2026-08-31', '2026-09-30', '2026-10-31']);
+  // Cartão: compra de 31/08 (ciclo anterior); parcela 2 abre o ciclo atual (01/09), a 3 o próximo (01/10)
+  assert.deepEqual(ps.map(e => e.date), ['2026-08-31', '2026-09-01', '2026-10-01']);
   assert.deepEqual(ps.map(e => e.competencia), ['2026-08', '2026-09', '2026-10']);
   assert.deepEqual(ps.map(e => e.desc), ['Bateria (parc 1/3)', 'Bateria (parc 2/3)', 'Bateria (parc 3/3)']);
   const group = ps[0].origem.split(':')[1];

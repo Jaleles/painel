@@ -2,7 +2,9 @@ import { commit } from './app.js';
 import { fillConfigForm, pushConfig } from './ajustes.js';
 import { persist, state } from './estado.js';
 import { addMonthsDate } from './gastos/comum.js';
+import { alinharParcelasCartao } from './gastos/parcelas.js';
 import { closeModal, openModal } from './modal.js';
+import { syncExpense } from './sync.js';
 import { $, el, fmtDateBR, formatBRL, parseMoneyInput, round2, sanitizeDateStr, showToast, toISODate } from './util.js';
 
 /* ════════════ FECHAMENTO DA FATURA DO CARTÃO ════════════
@@ -40,7 +42,8 @@ function fecharFatura({ fim, valor = null, proximoFim }) {
   state.startDate = inicioNovo;
   state.endDate = proximoFim;
   state.initialSpent = 0;
-  return { registro };
+  const parcelas = alinharParcelasCartao();   // parcelas do novo ciclo passam a valer desde o 1º dia dele
+  return { registro, parcelas };
 }
 
 /* ─── Tela ─── */
@@ -75,12 +78,23 @@ function confirmarFechamento() {
   const res = fecharFatura({ fim: $('fecDate').value, valor: Number.isFinite(valor) ? valor : null, proximoFim: $('fecNextEnd').value });
   if (res.erro) return showToast(res.erro, { error: true });
   closeModal('fecModal');
+  res.parcelas.forEach(e => syncExpense('updateExpense', e));
   $('histStartDate').value = state.startDate; $('histEndDate').value = state.endDate;
   commit();
   pushConfig();
   fillConfigForm();
   renderFaturas();
-  showToast(`Fatura fechada. Novo ciclo: ${fmtDateBR(state.startDate)} a ${fmtDateBR(state.endDate)}`);
+  showToast(`Fatura fechada. Novo ciclo: ${fmtDateBR(state.startDate)} a ${fmtDateBR(state.endDate)}` +
+    (res.parcelas.length ? ` · ${res.parcelas.length} parcela(s) ajustada(s)` : ''));
+}
+
+// Botão em Ajustes: recalcula as datas das parcelas do Cartão com o ciclo atual (serve também para as já lançadas)
+function alinharAgora() {
+  const alteradas = alinharParcelasCartao();
+  if (!alteradas.length) return showToast('Nenhuma parcela precisou de ajuste.');
+  alteradas.forEach(e => syncExpense('updateExpense', e));
+  commit();
+  showToast(`🧩 ${alteradas.length} parcela(s) alinhada(s) ao início do ciclo.`, { duration: 5000 });
 }
 
 function renderFaturas() {
@@ -103,6 +117,7 @@ function renderFaturas() {
 function bindFatura() {
   $('btnCloseInvoice').addEventListener('click', abrirFechamento);
   $('btnConfirmClose').addEventListener('click', confirmarFechamento);
+  $('btnAlignParcelas').addEventListener('click', alinharAgora);
   $('fecDate').addEventListener('input', onFecDate);
   $('fecValue').addEventListener('input', atualizarPrevia);
 }
